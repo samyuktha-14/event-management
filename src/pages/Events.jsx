@@ -1,21 +1,32 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Plus, Calendar, MapPin, X } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { Link } from 'react-router-dom';
 
 export default function Events() {
-  const { events, addEvent, deleteEvent } = useAppContext();
+  const { events, getEvents, addEvent, deleteEvent } = useAppContext();
   const [showModal, setShowModal] = useState(false);
-  const [formData, setFormData] = useState({ name: '', date: '', venue: '', description: '' });
+  const [formData, setFormData] = useState({ title: '', description: '', date: '', time: '', venue: '', type: 'Conference' });
+  const [loading, setLoading] = useState(true);
 
-  const handleSubmit = (e) => {
+  useEffect(() => {
+      const fetchAll = async () => {
+          await getEvents();
+          setLoading(false);
+      }
+      fetchAll();
+  }, []);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.name || !formData.date || !formData.venue) return;
+    if (!formData.title || !formData.date || !formData.venue || !formData.time) return;
     
-    addEvent(formData);
+    await addEvent(formData);
     setShowModal(false);
-    setFormData({ name: '', date: '', venue: '', description: '' });
+    setFormData({ title: '', description: '', date: '', time: '', venue: '', type: 'Conference' });
   };
+
+  if (loading) return <div style={{ padding: '2rem', textAlign: 'center' }}>Loading events...</div>;
 
   return (
     <div>
@@ -30,7 +41,7 @@ export default function Events() {
       </div>
 
       {events.length === 0 ? (
-        <div className="glass-panel" style={{ padding: '4rem 2rem', textAlign: 'center' }}>
+        <div className="glass-panel animate-fade-in" style={{ padding: '4rem 2rem', textAlign: 'center' }}>
           <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem' }}>
             <Calendar size={32} color="var(--text-muted)" />
           </div>
@@ -43,14 +54,14 @@ export default function Events() {
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.5rem' }}>
           {events.map((event) => (
-            <div key={event.id} className="glass-panel" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column' }}>
-              <h3 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>{event.name}</h3>
+            <div key={event._id} className="glass-panel animate-fade-in" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column' }}>
+              <h3 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>{event.title}</h3>
               
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '0.5rem' }}>
-                <Calendar size={14} /> {event.date}
+                <Calendar size={14} /> {new Date(event.date).toLocaleDateString()} @ {event.time}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
-                <MapPin size={14} /> {event.venue}
+                <MapPin size={14} /> {event.venue} ({event.type})
               </div>
               
               <p style={{ fontSize: '0.9rem', color: 'var(--text-main)', marginBottom: '1.5rem', flex: 1, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
@@ -58,13 +69,9 @@ export default function Events() {
               </p>
               
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '1rem', borderTop: '1px solid var(--border-light)' }}>
-                <div style={{ display: 'flex', gap: '1rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                   <span>{event.guests?.length || 0} Guests</span>
-                   <span>{event.tasks?.filter(t=>t.completed).length || 0}/{event.tasks?.length || 0} Tasks</span>
-                </div>
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <button className="btn btn-ghost" style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem', color: 'var(--danger)' }} onClick={() => deleteEvent(event.id)}>Delete</button>
-                  <Link to={`/events/${event.id}`} className="btn btn-primary" style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem' }}>Manage</Link>
+                  <button className="btn btn-ghost" style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem', color: 'var(--danger)' }} onClick={() => deleteEvent(event._id)}>Delete</button>
+                  <Link to={`/events/${event._id}`} className="btn btn-primary" style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem' }}>Manage</Link>
                 </div>
               </div>
             </div>
@@ -83,17 +90,39 @@ export default function Events() {
             
             <form onSubmit={handleSubmit}>
               <div style={{ marginBottom: '1.25rem' }}>
-                <label className="label">Event Name</label>
-                <input required type="text" className="input-field" placeholder="e.g. Summer Gala 2026" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
+                <label className="label">Event Title</label>
+                <input required type="text" className="input-field" placeholder="e.g. Summer Gala 2026" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} />
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.25rem' }}>
                 <div>
                   <label className="label">Date</label>
-                  <input required type="date" className="input-field" value={formData.date} onChange={e => setFormData({...formData, date: e.target.value})} />
+                  <input 
+                    required 
+                    type="date" 
+                    min={new Date(new Date().getTime() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0]}
+                    className="input-field" 
+                    value={formData.date} 
+                    onChange={e => setFormData({...formData, date: e.target.value})} 
+                  />
                 </div>
                 <div>
-                <label className="label">Venue</label>
+                  <label className="label">Time</label>
+                  <input required type="time" className="input-field" value={formData.time} onChange={e => setFormData({...formData, time: e.target.value})} />
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.25rem' }}>
+                <div>
+                  <label className="label">Venue</label>
                   <input required type="text" className="input-field" placeholder="e.g. Grand Hotel" value={formData.venue} onChange={e => setFormData({...formData, venue: e.target.value})} />
+                </div>
+                <div>
+                  <label className="label">Event Type</label>
+                  <select required className="input-field" value={formData.type} onChange={e => setFormData({...formData, type: e.target.value})}>
+                     <option value="Conference">Conference</option>
+                     <option value="Wedding">Wedding</option>
+                     <option value="Corporate">Corporate</option>
+                     <option value="Party">Party</option>
+                  </select>
                 </div>
               </div>
               <div style={{ marginBottom: '2rem' }}>

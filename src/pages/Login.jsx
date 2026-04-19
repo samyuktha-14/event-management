@@ -3,16 +3,22 @@ import { useNavigate } from 'react-router-dom';
 import { useAppContext } from '../context/AppContext';
 
 export default function Login() {
+  const [isRegistering, setIsRegistering] = useState(false);
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const { login } = useAppContext();
+  const { login, register } = useAppContext();
   const navigate = useNavigate();
 
-  const handleLogin = (e) => {
+  const handleAuth = async (e) => {
     e.preventDefault();
     setError('');
 
+    if (isRegistering && !name) {
+      setError('Please enter your name.');
+      return;
+    }
     if (!email || !email.includes('@')) {
       setError('Please enter a valid email address.');
       return;
@@ -22,8 +28,16 @@ export default function Login() {
       return;
     }
 
-    login(email, password);
-    navigate('/dashboard');
+    try {
+      if (isRegistering) {
+        await register(name, email, password);
+      } else {
+        await login(email, password);
+      }
+      navigate('/dashboard');
+    } catch (err) {
+      setError(err.response?.data?.message || (isRegistering ? 'Registration failed' : 'Invalid credentials'));
+    }
   };
 
   return (
@@ -33,11 +47,25 @@ export default function Login() {
              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l3 6 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z"/></svg>
         </div>
         <h2 style={{ marginBottom: '0.5rem', color: '#fff' }}>Luxar Events</h2>
-        <p style={{ color: 'var(--text-muted)', marginBottom: '2rem' }}>Sign in to manage your luxury events.</p>
+        <p style={{ color: 'var(--text-muted)', marginBottom: '2rem' }}>
+          {isRegistering ? 'Create a new account.' : 'Sign in to manage your luxury events.'}
+        </p>
         
         {error && <div style={{ background: 'rgba(239, 68, 68, 0.1)', color: 'var(--danger)', padding: '0.75rem', borderRadius: 'var(--radius-sm)', marginBottom: '1.5rem', fontSize: '0.9rem', textAlign: 'left', borderLeft: '3px solid var(--danger)' }}>{error}</div>}
 
-        <form onSubmit={handleLogin} style={{ textAlign: 'left' }}>
+        <form onSubmit={handleAuth} style={{ textAlign: 'left' }}>
+          {isRegistering && (
+            <div style={{ marginBottom: '1.5rem' }}>
+              <label className="label">Full Name</label>
+              <input 
+                type="text" 
+                className="input-field" 
+                placeholder="Jane Doe" 
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+          )}
           <div style={{ marginBottom: '1.5rem' }}>
             <label className="label">Email Address</label>
             <input 
@@ -60,12 +88,15 @@ export default function Login() {
           </div>
           
           <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
-            Sign In
+            {isRegistering ? 'Create Account' : 'Sign In'}
           </button>
         </form>
         
         <p style={{ marginTop: '2rem', fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-          Don't have an account? <a href="#" onClick={(e) => { e.preventDefault(); setEmail('demo@luxar.com'); setPassword('password'); }}>Use Demo Login</a>
+          {isRegistering ? "Already have an account?" : "Don't have an account?"}{' '}
+          <a href="#" onClick={(e) => { e.preventDefault(); setIsRegistering(!isRegistering); setError(''); }}>
+            {isRegistering ? 'Sign In instead' : 'Register here'}
+          </a>
         </p>
       </div>
     </div>
