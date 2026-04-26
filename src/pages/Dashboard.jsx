@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAppContext } from '../context/AppContext';
 import API from '../services/api';
 import { Link } from 'react-router-dom';
+import { Calendar, Users, ListTodo, ArrowUpRight, Plus } from 'lucide-react';
 
 export default function Dashboard() {
   const { user } = useAppContext();
@@ -29,77 +30,103 @@ export default function Dashboard() {
 
   if (loading) return (
     <div style={{ padding: '2rem', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-      Loading...
+      Loading insights...
     </div>
   );
 
   return (
-    <div>
-      <h1 style={{ marginBottom: '0.25rem' }}>Welcome back, {user?.name?.split(' ')[0]}</h1>
-      <p style={{ color: 'var(--text-muted)', marginBottom: '2.5rem', fontSize: '0.95rem' }}>
-        Here's an overview of your events.
-      </p>
+    <div className="animate-fade-in">
+      <header style={{ marginBottom: '3rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <div>
+          <h1 style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>
+            Welcome, <span className="text-accent">{user?.name?.split(' ')[0]}</span>
+          </h1>
+          <p style={{ color: 'var(--text-muted)', fontSize: '1.1rem' }}>
+            Here is what's happening with your events today.
+          </p>
+        </div>
+        <Link to="/events" className="btn btn-accent" style={{ borderRadius: 'var(--radius-lg)' }}>
+          <Plus size={18} /> New Event
+        </Link>
+      </header>
 
       {/* Stats Row */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '3rem' }}>
-        <div className="glass-panel animate-fade-in" style={{ padding: '1.25rem 1.5rem' }}>
-          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.5rem' }}>Total Events</div>
-          <div style={{ fontSize: '2rem', fontWeight: 600 }}>{stats.totalEvents}</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem', marginBottom: '4rem' }}>
+        <div className="glass-card" style={{ padding: '2rem', position: 'relative', overflow: 'hidden' }}>
+          <div style={{ position: 'absolute', top: '-10px', right: '-10px', opacity: 0.05 }}>
+            <Calendar size={120} />
+          </div>
+          <div style={{ color: 'var(--text-muted)', fontWeight: 500, fontSize: '0.9rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <Calendar size={16} /> TOTAL EVENTS
+          </div>
+          <div style={{ fontSize: '3rem', fontWeight: 700, lineHeight: 1 }}>{stats.totalEvents}</div>
         </div>
-        <div className="glass-panel animate-fade-in" style={{ padding: '1.25rem 1.5rem' }}>
-          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.5rem' }}>Total Guests</div>
-          <div style={{ fontSize: '2rem', fontWeight: 600 }}>{stats.totalGuests}</div>
+
+        <div className="glass-card" style={{ padding: '2rem', position: 'relative', overflow: 'hidden' }}>
+          <div style={{ position: 'absolute', top: '-10px', right: '-10px', opacity: 0.05 }}>
+            <Users size={120} />
+          </div>
+          <div style={{ color: 'var(--text-muted)', fontWeight: 500, fontSize: '0.9rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <Users size={16} /> GUESTS MANAGED
+          </div>
+          <div style={{ fontSize: '3rem', fontWeight: 700, lineHeight: 1 }}>{stats.totalGuests}</div>
         </div>
-        <div className="glass-panel animate-fade-in" style={{ padding: '1.25rem 1.5rem' }}>
-          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.5rem' }}>Pending Tasks</div>
-          <div style={{ fontSize: '2rem', fontWeight: 600 }}>{stats.pendingTasks}</div>
+
+        <div className="glass-card" style={{ padding: '2rem', position: 'relative', overflow: 'hidden' }}>
+          <div style={{ position: 'absolute', top: '-10px', right: '-10px', opacity: 0.05 }}>
+            <ListTodo size={120} />
+          </div>
+          <div style={{ color: 'var(--text-muted)', fontWeight: 500, fontSize: '0.9rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <ListTodo size={16} /> PENDING TASKS
+          </div>
+          <div style={{ fontSize: '3rem', fontWeight: 700, lineHeight: 1 }}>{stats.pendingTasks}</div>
         </div>
       </div>
 
       {/* Upcoming Events */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-        <h2 style={{ fontSize: '1rem', fontWeight: 500, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', margin: 0 }}>
-          Upcoming Events
-        </h2>
-        <Link to="/events" style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-          View all →
-        </Link>
-      </div>
-
-      {stats.upcomingEvents.length === 0 ? (
-        <div className="glass-panel" style={{ padding: '2.5rem', textAlign: 'center' }}>
-          <p style={{ color: 'var(--text-muted)', marginBottom: '1rem', fontSize: '0.95rem' }}>
-            No upcoming events scheduled.
-          </p>
-          <Link to="/events" className="btn btn-primary" style={{ fontSize: '0.875rem' }}>
-            Create an Event
+      <section>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+          <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Upcoming Schedule</h2>
+          <Link to="/events" style={{ fontSize: '0.9rem', color: 'var(--accent)', fontWeight: 500, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+            View All <ArrowUpRight size={14} />
           </Link>
         </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {stats.upcomingEvents.map(ev => (
-            <div
-              key={ev._id}
-              className="glass-panel animate-fade-in"
-              style={{ padding: '1.25rem 1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
-            >
-              <div>
-                <div style={{ fontWeight: 500, marginBottom: '0.25rem' }}>{ev.title}</div>
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                  {new Date(ev.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} · {ev.time} · {ev.venue}
-                </div>
-              </div>
+
+        {stats.upcomingEvents.length === 0 ? (
+          <div className="glass-card" style={{ padding: '4rem', textAlign: 'center' }}>
+            <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem', fontSize: '1.1rem' }}>
+              Your schedule is currently clear.
+            </p>
+            <Link to="/events" className="btn btn-ghost">
+              Schedule your first event
+            </Link>
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gap: '1rem' }}>
+            {stats.upcomingEvents.map(ev => (
               <Link
+                key={ev._id}
                 to={`/events/${ev._id}`}
-                className="btn btn-ghost"
-                style={{ fontSize: '0.85rem', flexShrink: 0 }}
+                className="glass-card"
+                style={{ padding: '1.5rem 2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
               >
-                Manage
+                <div>
+                  <div style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: '0.25rem' }}>{ev.title}</div>
+                  <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)', display: 'flex', gap: '1rem' }}>
+                    <span>{new Date(ev.date).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</span>
+                    <span>•</span>
+                    <span>{ev.venue}</span>
+                  </div>
+                </div>
+                <div className="btn btn-ghost" style={{ padding: '0.5rem 1rem' }}>
+                  Manage <ArrowUpRight size={14} />
+                </div>
               </Link>
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
+

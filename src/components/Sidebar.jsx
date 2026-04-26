@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Home, Calendar, LogOut } from 'lucide-react';
+import { Home, Calendar, LogOut, Zap, LayoutDashboard, Settings, User } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 
 export default function Sidebar() {
@@ -7,26 +7,37 @@ export default function Sidebar() {
   const { logout, user } = useAppContext();
 
   const navItems = [
-    { name: 'Dashboard', path: '/dashboard', icon: Home },
-    { name: 'Events', path: '/events', icon: Calendar },
+    { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
+    { name: 'Events Portfolio', path: '/events', icon: Calendar },
   ];
 
   return (
     <aside style={{
-      width: '220px',
-      padding: '2rem 1.25rem',
+      width: '280px',
+      padding: '2.5rem 1.5rem',
       display: 'flex',
       flexDirection: 'column',
+      background: 'rgba(10, 10, 10, 0.5)',
+      backdropFilter: 'blur(20px)',
       borderRight: '1px solid var(--border-light)',
-      flexShrink: 0
+      flexShrink: 0,
+      height: '100vh',
+      position: 'sticky',
+      top: 0
     }}>
-      {/* Logo */}
-      <div style={{ marginBottom: '2.5rem', paddingLeft: '0.5rem' }}>
-        <span style={{ fontSize: '1.1rem', fontWeight: 600, letterSpacing: '-0.5px' }}>Luxar Events</span>
+      {/* Brand Logo */}
+      <div style={{ marginBottom: '3.5rem', paddingLeft: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <div style={{ width: '32px', height: '32px', background: 'var(--accent)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-glow)' }}>
+          <Zap size={20} color="white" fill="white" />
+        </div>
+        <span style={{ fontSize: '1.5rem', fontWeight: 700, letterSpacing: '-1px' }}>Luxar</span>
       </div>
 
-      {/* Nav */}
-      <nav style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+      {/* Navigation */}
+      <nav style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+        <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.1em', marginBottom: '0.5rem', paddingLeft: '0.75rem' }}>
+          MANAGEMENT
+        </div>
         {navItems.map(item => {
           const isActive = location.pathname.startsWith(item.path);
           return (
@@ -36,29 +47,36 @@ export default function Sidebar() {
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '0.75rem',
-                padding: '0.6rem 0.75rem',
+                gap: '1rem',
+                padding: '0.875rem 1rem',
                 borderRadius: 'var(--radius-md)',
-                color: isActive ? 'var(--text-main)' : 'var(--text-muted)',
-                background: isActive ? 'var(--bg-surface-hover)' : 'transparent',
-                fontSize: '0.9rem',
-                fontWeight: isActive ? 500 : 400,
-                transition: 'all var(--transition-fast)',
+                color: isActive ? 'var(--primary)' : 'var(--text-muted)',
+                background: isActive ? 'rgba(59, 130, 246, 0.1)' : 'transparent',
+                border: isActive ? '1px solid var(--border-accent)' : '1px solid transparent',
+                fontSize: '1rem',
+                fontWeight: isActive ? 600 : 500,
+                transition: 'all var(--transition-normal)',
                 textDecoration: 'none'
               }}
             >
-              <item.icon size={16} />
+              <item.icon size={20} className={isActive ? "text-accent" : ""} />
               {item.name}
             </Link>
           );
         })}
       </nav>
 
-      {/* User + Logout */}
-      <div style={{ borderTop: '1px solid var(--border-light)', paddingTop: '1.25rem' }}>
+      {/* User Session */}
+      <div style={{ borderTop: '1px solid var(--border-light)', paddingTop: '2rem' }}>
         {user && (
-          <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '0.75rem', paddingLeft: '0.5rem' }}>
-            {user.name}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem', paddingLeft: '0.5rem' }}>
+            <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: 'linear-gradient(135deg, var(--accent), #8b5cf6)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700 }}>
+              {user.name.charAt(0).toUpperCase()}
+            </div>
+            <div style={{ overflow: 'hidden' }}>
+              <div style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.name}</div>
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Premium Planner</div>
+            </div>
           </div>
         )}
         <button
@@ -66,25 +84,27 @@ export default function Sidebar() {
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '0.75rem',
+            gap: '1rem',
             width: '100%',
-            padding: '0.6rem 0.75rem',
+            padding: '0.875rem 1rem',
             borderRadius: 'var(--radius-md)',
-            background: 'transparent',
-            border: 'none',
-            color: 'var(--text-muted)',
-            fontSize: '0.9rem',
+            background: 'rgba(239, 68, 68, 0.05)',
+            border: '1px solid rgba(239, 68, 68, 0.1)',
+            color: 'var(--danger)',
+            fontSize: '1rem',
+            fontWeight: 600,
             cursor: 'pointer',
-            transition: 'all var(--transition-fast)',
+            transition: 'all var(--transition-normal)',
             fontFamily: 'inherit'
           }}
-          onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-surface-hover)'; e.currentTarget.style.color = 'var(--text-main)'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--text-muted)'; }}
+          onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.05)'; }}
         >
-          <LogOut size={16} />
+          <LogOut size={20} />
           Sign Out
         </button>
       </div>
     </aside>
   );
 }
+

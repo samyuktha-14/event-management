@@ -1,9 +1,17 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Users, CheckSquare, Send, MessageSquare, Plus, Trash2, Check, Clock, Upload } from 'lucide-react';
+import { ArrowLeft, Users, CheckSquare, Send, MessageSquare, Plus, Trash2, Check, Clock, Upload, MapPin, Calendar, Tag } from 'lucide-react';
 import API from '../services/api';
 import socket from '../services/socket';
 import * as XLSX from 'xlsx';
+
+const eventTypeImages = {
+  Wedding: '/images/wedding.png',
+  Corporate: '/images/corporate.png',
+  Conference: '/images/tech.png',
+  Party: '/images/concert.png',
+  Birthday: '/images/birthday.png'
+};
 
 export default function EventDetails() {
   const { id } = useParams();
@@ -48,12 +56,10 @@ export default function EventDetails() {
   useEffect(() => {
     fetchEventData();
     
-    // Enable live socket updates for this event
     if(socket && socket.connected) {
         socket.emit('join_event', id);
     }
 
-    // Listen for RSVP updates
     const handleRsvpUpdate = (updatedGuest) => {
         if (updatedGuest.eventId === id) {
             setGuests(prev => prev.map(g => g._id === updatedGuest._id ? updatedGuest : g));
@@ -67,8 +73,18 @@ export default function EventDetails() {
     };
   }, [id]);
 
-  if (loading) return <div style={{ padding: '2rem' }}>Loading Event Details...</div>;
-  if (!event) return <div style={{ padding: '2rem' }}>Event not found. <Link to="/events" style={{ color: 'var(--primary)' }}>Go back</Link></div>;
+  if (loading) return (
+    <div style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+      <div className="animate-float">Syncing event data...</div>
+    </div>
+  );
+  
+  if (!event) return (
+    <div style={{ padding: '4rem', textAlign: 'center' }}>
+      <h2 style={{ marginBottom: '1rem' }}>Event not found</h2>
+      <Link to="/events" className="btn btn-accent">Return to Portfolio</Link>
+    </div>
+  );
 
   const handleAddGuest = async (e) => {
     e.preventDefault();
@@ -96,7 +112,6 @@ export default function EventDetails() {
             const ws = wb.Sheets[wsname];
             const data = XLSX.utils.sheet_to_json(ws);
             
-            // Map the parsed JSON to { name, email } format
             const parsedGuests = data.map(row => {
                 const nameStr = row.Name || row.name || row.NAME || Object.values(row)[0];
                 const emailStr = row.Email || row.email || row.EMAIL || Object.values(row)[1];
@@ -114,7 +129,7 @@ export default function EventDetails() {
             console.error(err);
             alert("Error details: " + (err.response?.data?.message || err.message || 'Check browser console for more details.'));
         }
-        e.target.value = null; // Clear input
+        e.target.value = null;
     };
     reader.readAsBinaryString(file);
   };
@@ -192,78 +207,125 @@ export default function EventDetails() {
     }
   };
 
-
   return (
-    <div>
-      <Link to="/events" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-muted)', marginBottom: '1.5rem', fontSize: '0.9rem', transition: 'color var(--transition-fast)' }} onMouseOver={e=>e.target.style.color='var(--primary)'} onMouseOut={e=>e.target.style.color='var(--text-muted)'}>
-        <ArrowLeft size={16} /> Back to Events
-      </Link>
-      
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '2rem' }}>
-        <div>
-          <h1 style={{ marginBottom: '0.5rem' }}>{event.title}</h1>
-          <p style={{ color: 'var(--text-muted)' }}>{new Date(event.date).toLocaleDateString()} @ {event.time} • {event.venue}</p>
+    <div className="animate-fade-in">
+      {/* Navigation & Actions */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+        <Link to="/events" className="btn btn-ghost" style={{ borderRadius: 'var(--radius-lg)' }}>
+          <ArrowLeft size={16} /> Back to Portfolio
+        </Link>
+        <div style={{ display: 'flex', gap: '1rem' }}>
+          <div style={{ padding: '0.5rem 1rem', background: 'rgba(255,255,255,0.05)', borderRadius: 'var(--radius-md)', fontSize: '0.85rem', fontWeight: 600, color: 'var(--accent)', border: '1px solid var(--border-accent)' }}>
+            {event.type.toUpperCase()}
+          </div>
         </div>
       </div>
+      
+      {/* Premium Header Section */}
+      <header className="glass-card" style={{ padding: '0', overflow: 'hidden', marginBottom: '3rem', position: 'relative' }}>
+        <div style={{ height: '300px', width: '100%', position: 'relative' }}>
+          <img 
+            src={eventTypeImages[event.type] || '/images/corporate.png'} 
+            alt={event.title} 
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, var(--bg-base) 0%, rgba(5,5,5,0.4) 100%)' }} />
+          
+          <div style={{ position: 'absolute', bottom: '2rem', left: '2.5rem', right: '2.5rem' }}>
+            <h1 style={{ fontSize: '3.5rem', marginBottom: '1rem', color: 'white' }}>{event.title}</h1>
+            <div style={{ display: 'flex', gap: '2.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: 'var(--text-main)', fontSize: '1.1rem' }}>
+                <Calendar size={20} className="text-accent" /> {new Date(event.date).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: 'var(--text-main)', fontSize: '1.1rem' }}>
+                <Clock size={20} className="text-accent" /> {event.time}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: 'var(--text-main)', fontSize: '1.1rem' }}>
+                <MapPin size={20} className="text-accent" /> {event.venue}
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
 
-      <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', borderBottom: '1px solid var(--border-light)' }}>
+      {/* Tabs Navigation */}
+      <div className="glass" style={{ borderRadius: 'var(--radius-lg)', padding: '0.5rem', display: 'flex', gap: '0.5rem', marginBottom: '3rem', position: 'sticky', top: '1.5rem', zIndex: 50 }}>
         {[
           { id: 'guests', label: 'Guest List', icon: Users },
-          { id: 'tasks', label: 'Tasks', icon: CheckSquare },
-          { id: 'messages', label: 'Messages', icon: MessageSquare }
+          { id: 'tasks', label: 'Operations & Tasks', icon: CheckSquare },
+          { id: 'messages', label: 'Broadcast Hub', icon: MessageSquare }
         ].map(tab => (
           <button 
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             style={{ 
-              background: 'none', border: 'none', padding: '1rem', cursor: 'pointer',
-              display: 'flex', alignItems: 'center', gap: '0.5rem',
-              color: activeTab === tab.id ? 'var(--primary)' : 'var(--text-muted)',
-              borderBottom: activeTab === tab.id ? '2px solid var(--primary)' : '2px solid transparent',
-              fontWeight: activeTab === tab.id ? 600 : 500,
-              fontSize: '1rem',
-              transition: 'all 0.2s'
+              flex: 1,
+              padding: '1rem',
+              borderRadius: 'var(--radius-md)',
+              border: 'none',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.75rem',
+              background: activeTab === tab.id ? 'var(--primary)' : 'transparent',
+              color: activeTab === tab.id ? 'var(--text-dark)' : 'var(--text-muted)',
+              fontWeight: 600,
+              fontSize: '0.95rem',
+              transition: 'all var(--transition-normal)'
             }}
           >
-            <tab.icon size={18} /> {tab.label}
+            <tab.icon size={20} /> {tab.label}
           </button>
         ))}
       </div>
 
-      {activeTab === 'guests' && (
-        <div className="animate-fade-in" style={{ display: 'grid', gridTemplateColumns: '1fr minmax(300px, 350px)', gap: '2rem' }}>
-          <div>
-            <div className="glass-panel" style={{ padding: '1.5rem' }}>
-              <h3 style={{ marginBottom: '1.5rem' }}>Guests ({guests.length})</h3>
+      {/* Content Area */}
+      <main style={{ minHeight: '60vh' }}>
+        {activeTab === 'guests' && (
+          <div className="animate-fade-in" style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: '2.5rem', alignItems: 'start' }}>
+            <div className="glass-card" style={{ padding: '2.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2.5rem' }}>
+                <h3 style={{ margin: 0, fontSize: '1.75rem' }}>Confimed <span className="text-accent">Guest List</span></h3>
+                <div style={{ background: 'rgba(59, 130, 246, 0.1)', color: 'var(--accent)', padding: '0.5rem 1rem', borderRadius: 'var(--radius-md)', fontWeight: 600 }}>
+                  {guests.length} GUESTS
+                </div>
+              </div>
+
               {guests.length === 0 ? (
-                <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '2rem 0' }}>No guests added yet.</p>
+                <div style={{ textAlign: 'center', padding: '4rem 0' }}>
+                  <Users size={48} style={{ color: 'var(--border-medium)', marginBottom: '1.5rem' }} />
+                  <p style={{ color: 'var(--text-muted)', fontSize: '1.1rem' }}>No guests have been registered for this event yet.</p>
+                </div>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <div style={{ display: 'grid', gap: '1rem' }}>
                   {guests.map(g => (
-                    <div key={g._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem', background: 'rgba(255,255,255,0.02)', borderRadius: 'var(--radius-md)' }}>
+                    <div key={g._id} className="glass" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.25rem 1.75rem', borderRadius: 'var(--radius-lg)' }}>
                       <div>
-                        <div style={{ fontWeight: 500 }}>{g.name}</div>
-                        <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{g.email}</div>
+                        <div style={{ fontWeight: 600, fontSize: '1.1rem', marginBottom: '0.25rem' }}>{g.name}</div>
+                        <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>{g.email}</div>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                        <span style={{ 
-                          fontSize: '0.8rem', padding: '0.2rem 0.6rem', borderRadius: 'var(--radius-xl)', fontWeight: 600,
-                          background: g.rsvpStatus === 'Accepted' ? 'rgba(16, 185, 129, 0.15)' : g.rsvpStatus === 'Declined' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(245, 158, 11, 0.15)',
-                          color: g.rsvpStatus === 'Accepted' ? 'var(--success)' : g.rsvpStatus === 'Declined' ? 'var(--danger)' : 'var(--warning)'
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+                        <div style={{ 
+                          fontSize: '0.8rem', padding: '0.4rem 1rem', borderRadius: '100px', fontWeight: 700, letterSpacing: '0.05em',
+                          background: g.rsvpStatus === 'Accepted' ? 'rgba(16, 185, 129, 0.1)' : g.rsvpStatus === 'Declined' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(245, 158, 11, 0.1)',
+                          color: g.rsvpStatus === 'Accepted' ? 'var(--success)' : g.rsvpStatus === 'Declined' ? 'var(--danger)' : 'var(--warning)',
+                          border: `1px solid ${g.rsvpStatus === 'Accepted' ? 'rgba(16, 185, 129, 0.2)' : g.rsvpStatus === 'Declined' ? 'rgba(239, 68, 68, 0.2)' : 'rgba(245, 158, 11, 0.2)'}`
                         }}>
-                          {g.rsvpStatus}
-                        </span>
+                          {g.rsvpStatus.toUpperCase()}
+                        </div>
                         <select 
                           value={g.rsvpStatus}
                           onChange={(e) => updateGuestStatus(g._id, e.target.value)}
-                          style={{ background: 'transparent', border: '1px solid var(--border-light)', color: 'var(--text-main)', borderRadius: 'var(--radius-sm)', padding: '0.2rem' }}
+                          className="input-field"
+                          style={{ width: 'auto', padding: '0.4rem 0.8rem', fontSize: '0.85rem' }}
                         >
-                          <option value="Pending" style={{ color: '#000' }}>Pending</option>
-                          <option value="Accepted" style={{ color: '#000' }}>Accepted</option>
-                          <option value="Declined" style={{ color: '#000' }}>Declined</option>
+                          <option value="Pending" style={{ background: '#121212' }}>Pending</option>
+                          <option value="Accepted" style={{ background: '#121212' }}>Accepted</option>
+                          <option value="Declined" style={{ background: '#121212' }}>Declined</option>
                         </select>
-                        <button className="btn-ghost" style={{ padding: '0.4rem', border: 'none', color: 'var(--danger)' }} onClick={() => deleteGuestData(g._id)}>
-                          <Trash2 size={16} />
+                        <button className="btn btn-ghost" style={{ padding: '0.5rem', color: 'var(--danger)', borderColor: 'transparent' }} onClick={() => deleteGuestData(g._id)}>
+                          <Trash2 size={18} />
                         </button>
                       </div>
                     </div>
@@ -271,115 +333,124 @@ export default function EventDetails() {
                 </div>
               )}
             </div>
-          </div>
-          <div>
-            <div className="glass-panel" style={{ padding: '1.5rem', position: 'sticky', top: '2rem' }}>
-              <h3 style={{ marginBottom: '1.5rem' }}>Add Guest</h3>
-              <form onSubmit={handleAddGuest}>
-                <div style={{ marginBottom: '1rem' }}>
-                  <label className="label">Name</label>
-                  <input required type="text" className="input-field" placeholder="John Doe" value={newGuestName} onChange={e => setNewGuestName(e.target.value)} />
-                </div>
-                <div style={{ marginBottom: '1.5rem' }}>
-                  <label className="label">Email Address</label>
-                  <input required type="email" className="input-field" placeholder="john@example.com" value={newGuestEmail} onChange={e => setNewGuestEmail(e.target.value)} />
-                </div>
-                <button type="submit" className="btn btn-primary" style={{ width: '100%', marginBottom: '1rem' }}>Add Guest Manually</button>
-              </form>
-              
-              <div style={{ textAlign: 'center', margin: '1.5rem 0', position: 'relative' }}>
-                <div style={{ borderTop: '1px solid var(--border-light)', position: 'absolute', top: '50%', left: 0, right: 0 }}></div>
-                <span style={{ background: 'var(--bg-base)', padding: '0 0.5rem', color: 'var(--text-muted)', fontSize: '0.85rem', position: 'relative' }}>OR BULK UPLOAD</span>
+
+            <aside style={{ display: 'grid', gap: '2rem' }}>
+              <div className="glass-card" style={{ padding: '2rem' }}>
+                <h3 style={{ marginBottom: '1.5rem', fontSize: '1.25rem' }}>Add Individual Guest</h3>
+                <form onSubmit={handleAddGuest} style={{ display: 'grid', gap: '1.25rem' }}>
+                  <div>
+                    <label className="label">FULL NAME</label>
+                    <input required type="text" className="input-field" placeholder="e.g. Sarah Miller" value={newGuestName} onChange={e => setNewGuestName(e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="label">EMAIL ADDRESS</label>
+                    <input required type="email" className="input-field" placeholder="e.g. sarah@example.com" value={newGuestEmail} onChange={e => setNewGuestEmail(e.target.value)} />
+                  </div>
+                  <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '0.5rem' }}>Register Guest</button>
+                </form>
               </div>
 
-              <input 
-                 type="file" 
-                 accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" 
-                 style={{ display: 'none' }} 
-                 ref={fileInputRef} 
-                 onChange={handleFileUpload} 
-              />
-              <button 
-                 onClick={() => fileInputRef.current?.click()} 
-                 className="btn btn-ghost" 
-                 style={{ width: '100%', display: 'flex', justifyContent: 'center', gap: '0.5rem', border: '1px dashed var(--primary)' }}
-              >
-                  <Upload size={16} /> Import Excel / CSV
-              </button>
-            </div>
+              <div className="glass-card" style={{ padding: '2rem', border: '1px dashed var(--border-medium)', background: 'transparent' }}>
+                <h3 style={{ marginBottom: '1.5rem', fontSize: '1.25rem' }}>Bulk Import</h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.5rem', lineHeight: 1.5 }}>
+                  Import your guest list instantly from an Excel or CSV file. Ensure columns are labeled 'Name' and 'Email'.
+                </p>
+                <input 
+                   type="file" 
+                   accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" 
+                   style={{ display: 'none' }} 
+                   ref={fileInputRef} 
+                   onChange={handleFileUpload} 
+                />
+                <button 
+                   onClick={() => fileInputRef.current?.click()} 
+                   className="btn btn-ghost" 
+                   style={{ width: '100%', display: 'flex', justifyContent: 'center', gap: '0.75rem', borderColor: 'var(--accent)', color: 'var(--accent)' }}
+                >
+                    <Upload size={18} /> Upload Data Source
+                </button>
+              </div>
+            </aside>
           </div>
-        </div>
-      )}
+        )}
 
-      {activeTab === 'tasks' && (
-        <div className="animate-fade-in" style={{ display: 'grid', gridTemplateColumns: '1fr minmax(300px, 350px)', gap: '2rem' }}>
-          <div>
-            <div className="glass-panel" style={{ padding: '1.5rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-                <h3>To-Do List</h3>
-                <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-                  {tasks.filter(t => t.status === 'Completed').length} / {tasks.length} Completed
-                </span>
+        {activeTab === 'tasks' && (
+          <div className="animate-fade-in" style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: '2.5rem', alignItems: 'start' }}>
+            <div className="glass-card" style={{ padding: '2.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2.5rem' }}>
+                <h3 style={{ margin: 0, fontSize: '1.75rem' }}>Operational <span className="text-accent">Milestones</span></h3>
+                <div style={{ background: 'rgba(16, 185, 129, 0.1)', color: 'var(--success)', padding: '0.5rem 1rem', borderRadius: 'var(--radius-md)', fontWeight: 600 }}>
+                  {tasks.filter(t => t.status === 'Completed').length} / {tasks.length} DONE
+                </div>
               </div>
               
-              {/* Progress bar */}
               {tasks.length > 0 && (
-                <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', marginBottom: '1.5rem', overflow: 'hidden' }}>
+                <div style={{ width: '100%', height: '8px', background: 'var(--border-light)', borderRadius: '100px', marginBottom: '3rem', overflow: 'hidden' }}>
                   <div style={{ 
-                    height: '100%', background: 'linear-gradient(90deg, var(--primary), var(--secondary))', 
+                    height: '100%', background: 'var(--success)', 
                     width: `${(tasks.filter(t => t.status === 'Completed').length / tasks.length) * 100}%`,
-                    transition: 'width var(--transition-normal)'
+                    transition: 'width 0.8s cubic-bezier(0.4, 0, 0.2, 1)',
+                    boxShadow: '0 0 15px rgba(16, 185, 129, 0.3)'
                   }}></div>
                 </div>
               )}
 
               {tasks.length === 0 ? (
-                 <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '2rem 0' }}>No tasks added yet.</p>
+                 <div style={{ textAlign: 'center', padding: '4rem 0' }}>
+                   <CheckSquare size={48} style={{ color: 'var(--border-medium)', marginBottom: '1.5rem' }} />
+                   <p style={{ color: 'var(--text-muted)', fontSize: '1.1rem' }}>No tasks assigned for this event yet.</p>
+                 </div>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                <div style={{ display: 'grid', gap: '1.25rem' }}>
                   {tasks.map(t => (
-                    <div key={t._id} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', padding: '1rem', background: 'rgba(255,255,255,0.02)', borderRadius: 'var(--radius-md)', borderLeft: t.deadline && new Date(t.deadline) < new Date() && t.status !== 'Completed' ? '3px solid var(--danger)' : 'none' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                    <div key={t._id} className="glass" style={{ display: 'flex', flexDirection: 'column', padding: '1.5rem', borderRadius: 'var(--radius-lg)', borderLeft: t.deadline && new Date(t.deadline) < new Date() && t.status !== 'Completed' ? '4px solid var(--danger)' : '1px solid var(--border-light)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
                         <button 
                           onClick={() => toggleTask(t._id, t.status)}
                           style={{ 
-                            width: '24px', height: '24px', borderRadius: '50%', border: `2px solid ${t.status === 'Completed' ? 'var(--success)' : 'var(--border-light)'}`,
+                            width: '28px', height: '28px', borderRadius: '8px', border: `2px solid ${t.status === 'Completed' ? 'var(--success)' : 'var(--border-medium)'}`,
                             background: t.status === 'Completed' ? 'var(--success)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            cursor: 'pointer', color: '#fff', transition: 'all 0.2s'
+                            cursor: 'pointer', color: 'var(--text-dark)', transition: 'all 0.2s'
                           }}
                         >
-                          {t.status === 'Completed' && <Check size={14} />}
+                          {t.status === 'Completed' && <Check size={18} weight="bold" />}
                         </button>
-                        <span style={{ flex: 1, textDecoration: t.status === 'Completed' ? 'line-through' : 'none', color: t.status === 'Completed' ? 'var(--text-muted)' : 'var(--text-main)', transition: 'color 0.2s', fontWeight: 500 }}>
-                          {t.title}
+                        <div style={{ flex: 1 }}>
+                          <div style={{ 
+                            fontSize: '1.1rem', fontWeight: 600, 
+                            textDecoration: t.status === 'Completed' ? 'line-through' : 'none', 
+                            color: t.status === 'Completed' ? 'var(--text-muted)' : 'var(--text-main)',
+                            marginBottom: '0.25rem'
+                          }}>
+                            {t.title}
+                          </div>
                           {t.deadline && t.status !== 'Completed' && (
-                            <span style={{ 
-                                marginLeft: '1rem', fontSize: '0.75rem', padding: '0.2rem 0.5rem', borderRadius: 'var(--radius-sm)',
-                                background: new Date(t.deadline) < new Date() ? 'rgba(239, 68, 68, 0.1)' : 'rgba(255, 255, 255, 0.05)',
-                                color: new Date(t.deadline) < new Date() ? 'var(--danger)' : 'var(--text-muted)'
-                            }}>
-                                Due: {new Date(t.deadline).toLocaleDateString()}
-                            </span>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', color: new Date(t.deadline) < new Date() ? 'var(--danger)' : 'var(--text-muted)' }}>
+                              <Clock size={14} /> DUE {new Date(t.deadline).toLocaleDateString().toUpperCase()}
+                            </div>
                           )}
-                        </span>
-                        <button className="btn-ghost" onClick={() => deleteTaskData(t._id)} style={{ padding: '0.2rem', color: 'var(--danger)'}}><Trash2 size={16}/></button>
+                        </div>
+                        <button className="btn btn-ghost" onClick={() => deleteTaskData(t._id)} style={{ padding: '0.5rem', color: 'var(--danger)', borderColor: 'transparent' }}><Trash2 size={18}/></button>
                       </div>
 
                       {(t.assignedPersonName || t.contactDetails || t.budget > 0) && (
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.5rem', paddingLeft: '3.5rem', marginTop: '0.25rem' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '1.5rem', paddingLeft: '3.25rem', marginTop: '1.25rem', borderTop: '1px solid var(--border-light)', paddingTop: '1rem' }}>
                           {t.assignedPersonName && (
                             <div style={{ fontSize: '0.85rem' }}>
-                              <strong style={{ color: 'var(--text-muted)' }}>Vendor:</strong> {t.assignedPersonName}
+                              <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.25rem' }}>ASSIGNED VENDOR</div>
+                              <div style={{ color: 'var(--text-main)' }}>{t.assignedPersonName}</div>
                             </div>
                           )}
                           {t.contactDetails && (
                             <div style={{ fontSize: '0.85rem' }}>
-                              <strong style={{ color: 'var(--text-muted)' }}>Contact:</strong> {t.contactDetails}
+                              <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.25rem' }}>CONTACT</div>
+                              <div style={{ color: 'var(--text-main)' }}>{t.contactDetails}</div>
                             </div>
                           )}
                           {t.budget > 0 && (
                             <div style={{ fontSize: '0.85rem' }}>
-                              <strong style={{ color: 'var(--text-muted)' }}>Budget:</strong> ${t.budget}
+                              <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.25rem' }}>BUDGET ALLOCATED</div>
+                              <div style={{ color: 'var(--success)', fontWeight: 600 }}>${t.budget.toLocaleString()}</div>
                             </div>
                           )}
                         </div>
@@ -389,95 +460,86 @@ export default function EventDetails() {
                 </div>
               )}
             </div>
+
+            <aside>
+              <div className="glass-card" style={{ padding: '2rem', position: 'sticky', top: '7.5rem' }}>
+                <h3 style={{ marginBottom: '1.5rem', fontSize: '1.25rem' }}>New Strategic Task</h3>
+                <form onSubmit={handleAddTask} style={{ display: 'grid', gap: '1.25rem' }}>
+                  <div>
+                    <label className="label">TASK TITLE</label>
+                    <input required type="text" className="input-field" placeholder="e.g. Finalize Catering Contract" value={newTaskTitle} onChange={e => setNewTaskTitle(e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="label">VENDOR / RESPONSIBLE PARTY</label>
+                    <input type="text" className="input-field" placeholder="e.g. Elite Catering Co." value={newTaskPerson} onChange={e => setNewTaskPerson(e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="label">BUDGET ESTIMATE ($)</label>
+                    <input type="number" min="0" className="input-field" placeholder="0.00" value={newTaskBudget} onChange={e => setNewTaskBudget(e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="label">TARGET DEADLINE</label>
+                    <input type="date" className="input-field" value={newTaskDeadline} onChange={e => setNewTaskDeadline(e.target.value)} />
+                  </div>
+                  <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '0.5rem' }}>Deploy Task</button>
+                </form>
+              </div>
+            </aside>
           </div>
-          <div>
-            <div className="glass-panel" style={{ padding: '1.5rem', position: 'sticky', top: '2rem' }}>
-              <h3 style={{ marginBottom: '1.5rem' }}>Add Task</h3>
-              <form onSubmit={handleAddTask}>
-                <div style={{ marginBottom: '1rem' }}>
-                  <label className="label">Task Title</label>
-                  <input required type="text" className="input-field" placeholder="e.g. Book catering service" value={newTaskTitle} onChange={e => setNewTaskTitle(e.target.value)} />
-                </div>
-                <div style={{ marginBottom: '1rem' }}>
-                  <label className="label">Vendor/Person (Optional)</label>
-                  <input type="text" className="input-field" placeholder="e.g. DJ Spark" value={newTaskPerson} onChange={e => setNewTaskPerson(e.target.value)} />
-                </div>
-                <div style={{ marginBottom: '1rem' }}>
-                  <label className="label">Contact Detail (Optional)</label>
-                  <input type="text" className="input-field" placeholder="Phone or Email" value={newTaskContact} onChange={e => setNewTaskContact(e.target.value)} />
-                </div>
-                <div style={{ marginBottom: '1rem' }}>
-                  <label className="label">Budget ($) (Optional)</label>
-                  <input type="number" min="0" step="1" className="input-field" placeholder="400" value={newTaskBudget} onChange={e => setNewTaskBudget(e.target.value)} />
-                </div>
-                <div style={{ marginBottom: '1.5rem' }}>
-                  <label className="label">Deadline (Optional)</label>
-                  <input 
-                    type="date" 
-                    min={new Date(new Date().getTime() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0]}
-                    className="input-field" 
-                    value={newTaskDeadline} 
-                    onChange={e => setNewTaskDeadline(e.target.value)} 
-                  />
-                </div>
-                <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>Add Task</button>
-              </form>
+        )}
+
+        {activeTab === 'messages' && (
+          <div className="animate-fade-in glass-card" style={{ padding: '4rem 3rem', textAlign: 'center', maxWidth: '700px', margin: '0 auto' }}>
+            <div style={{ width: '100px', height: '100px', borderRadius: '32px', background: 'rgba(59, 130, 246, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 2.5rem', color: 'var(--accent)', border: '1px solid var(--border-accent)' }}>
+              <MessageSquare size={48} />
             </div>
+            <h2 style={{ marginBottom: '1rem', fontSize: '2.25rem' }}>Crisis & <span className="text-accent">Broadcast Hub</span></h2>
+            <p style={{ color: 'var(--text-muted)', marginBottom: '3rem', fontSize: '1.1rem', lineHeight: 1.6 }}>
+               Communicate critical updates to all {guests.length} registered guests instantly. Professional notifications for professional events.
+            </p>
+            
+            <div style={{ textAlign: 'left', marginBottom: '2.5rem' }}>
+               <label className="label">BROADCAST MESSAGE CONTENT</label>
+               <textarea 
+                  className="input-field" 
+                  rows={5} 
+                  placeholder="e.g. Important: The gala start time has been moved to 7:00 PM due to weather updates. Please arrive 15 minutes early."
+                  value={customMessage}
+                  onChange={e => setCustomMessage(e.target.value)}
+                  disabled={msgStatus !== ''}
+                  style={{ fontSize: '1.1rem', padding: '1.25rem' }}
+               />
+            </div>
+
+            {msgStatus === 'sending' ? (
+               <div className="glass" style={{ padding: '1.5rem', borderRadius: 'var(--radius-lg)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '1rem', color: 'var(--accent)', fontWeight: 600 }}>
+                 <div style={{ width: '20px', height: '20px', border: '3px solid var(--accent)', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+                 TRANSMITTING TO GUEST LIST...
+                 <style>{`@keyframes spin { 100% { transform: rotate(360deg); } }`}</style>
+               </div>
+            ) : msgStatus === 'sent' ? (
+               <div className="glass" style={{ padding: '1.5rem', borderRadius: 'var(--radius-lg)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '1rem', color: 'var(--success)', fontWeight: 600, border: '1px solid rgba(16, 185, 129, 0.3)' }}>
+                 <Check size={24} /> BROADCAST SUCCESSFUL
+               </div>
+            ) : (
+               <button 
+                  className="btn btn-accent" 
+                  onClick={handleSendMessage}
+                  disabled={guests.length === 0 || !customMessage}
+                  style={{ width: '100%', padding: '1.25rem', fontSize: '1.1rem' }}
+               >
+                  Transmit to {guests.length} Confirmed Guests
+               </button>
+            )}
+
+            {guests.length === 0 && (
+              <p style={{ color: 'var(--danger)', fontSize: '0.95rem', marginTop: '1.5rem', fontWeight: 500 }}>
+                Transmission failed: No registered guests found in the database.
+              </p>
+            )}
           </div>
-        </div>
-      )}
-
-
-
-      {activeTab === 'messages' && (
-        <div className="animate-fade-in glass-panel" style={{ padding: '3rem 2rem', textAlign: 'center', maxWidth: '600px', margin: '0 auto' }}>
-          <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: 'linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(138, 43, 226, 0.2))', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 2rem', border: '1px solid rgba(0, 240, 255, 0.5)' }}>
-            <MessageSquare size={36} color="var(--accent)" />
-          </div>
-          <h2 style={{ marginBottom: '1rem' }}>Broadcast Message</h2>
-          <p style={{ color: 'var(--text-muted)', marginBottom: '2rem', lineHeight: 1.6 }}>
-             Send a custom notification to all {guests.length} added guests. Use this for venue updates, reminders, or schedule changes.
-          </p>
-          
-          <div style={{ textAlign: 'left', marginBottom: '2rem' }}>
-             <label className="label">Your Message</label>
-             <textarea 
-                className="input-field" 
-                rows={4} 
-                placeholder="Type your alert message here..."
-                value={customMessage}
-                onChange={e => setCustomMessage(e.target.value)}
-                disabled={msgStatus !== ''}
-             />
-          </div>
-
-          {msgStatus === 'sending' ? (
-             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', color: 'var(--accent)' }}>
-               <span style={{ display: 'inline-block', animation: 'spin 1s linear infinite' }}>
-                 <Clock size={20} />
-               </span> Sending Messages...
-               <style>{`@keyframes spin { 100% { transform: rotate(360deg); } }`}</style>
-             </div>
-          ) : msgStatus === 'sent' ? (
-             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', color: 'var(--success)' }}>
-               <Check size={20} /> Broadcast Sent Successfully!
-             </div>
-          ) : (
-             <button 
-                className="btn btn-primary" 
-                onClick={handleSendMessage}
-                disabled={guests.length === 0 || !customMessage}
-                style={{ opacity: (guests.length === 0 || !customMessage) ? 0.5 : 1, width: '100%' }}
-             >
-                Send to {guests.length} Guests
-             </button>
-          )}
-
-          {guests.length === 0 && (
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '1rem' }}>Add guests first to send messages.</p>
-          )}
-        </div>
-      )}
+        )}
+      </main>
     </div>
   );
 }
