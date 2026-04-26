@@ -22,7 +22,7 @@ export default function EventDetails() {
   const [newTaskContact, setNewTaskContact] = useState('');
   const [newTaskBudget, setNewTaskBudget] = useState('');
   const [newTaskDeadline, setNewTaskDeadline] = useState('');
-  const [inviteStatus, setInviteStatus] = useState('');
+
   const [customMessage, setCustomMessage] = useState('');
   const [msgStatus, setMsgStatus] = useState('');
 
@@ -52,6 +52,19 @@ export default function EventDetails() {
     if(socket && socket.connected) {
         socket.emit('join_event', id);
     }
+
+    // Listen for RSVP updates
+    const handleRsvpUpdate = (updatedGuest) => {
+        if (updatedGuest.eventId === id) {
+            setGuests(prev => prev.map(g => g._id === updatedGuest._id ? updatedGuest : g));
+        }
+    };
+
+    socket.on('rsvpUpdate', handleRsvpUpdate);
+
+    return () => {
+        socket.off('rsvpUpdate', handleRsvpUpdate);
+    };
   }, [id]);
 
   if (loading) return <div style={{ padding: '2rem' }}>Loading Event Details...</div>;
@@ -165,29 +178,20 @@ export default function EventDetails() {
       }
   };
 
-  const handleSendMessage = () => {
+  const handleSendMessage = async () => {
     if (!customMessage) return;
     setMsgStatus('sending');
-    setTimeout(() => {
-      setMsgStatus('sent');
-      setCustomMessage('');
-      setTimeout(() => setMsgStatus(''), 3000);
-    }, 1500);
+    try {
+        await API.post(`/events/${id}/messages`, { message: customMessage });
+        setMsgStatus('sent');
+        setCustomMessage('');
+        setTimeout(() => setMsgStatus(''), 3000);
+    } catch (err) {
+        alert(err.response?.data?.message || 'Error sending broadcast message');
+        setMsgStatus('');
+    }
   };
 
-  const handleSimulateInvites = () => {
-    setInviteStatus('sending');
-    setTimeout(() => {
-      guests.forEach(async (g) => {
-        if (g.rsvpStatus === 'Pending') {
-          const newStatus = Math.random() > 0.3 ? 'Accepted' : 'Declined';
-          await updateGuestStatus(g._id, newStatus);
-        }
-      });
-      setInviteStatus('sent');
-      setTimeout(() => setInviteStatus(''), 3000);
-    }, 2000);
-  };
 
   return (
     <div>
@@ -206,7 +210,6 @@ export default function EventDetails() {
         {[
           { id: 'guests', label: 'Guest List', icon: Users },
           { id: 'tasks', label: 'Tasks', icon: CheckSquare },
-          { id: 'invites', label: 'Invitations', icon: Send },
           { id: 'messages', label: 'Messages', icon: MessageSquare }
         ].map(tab => (
           <button 
@@ -424,43 +427,7 @@ export default function EventDetails() {
         </div>
       )}
 
-      {activeTab === 'invites' && (
-        <div className="animate-fade-in glass-panel" style={{ padding: '3rem 2rem', textAlign: 'center', maxWidth: '600px', margin: '0 auto' }}>
-          <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: 'linear-gradient(135deg, rgba(138, 43, 226, 0.2), rgba(255, 0, 127, 0.2))', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 2rem', border: '1px solid rgba(138, 43, 226, 0.5)' }}>
-            <Send size={36} color="var(--primary)" />
-          </div>
-          <h2 style={{ marginBottom: '1rem' }}>Send Invitations</h2>
-          <p style={{ color: 'var(--text-muted)', marginBottom: '2rem', lineHeight: 1.6 }}>
-            Ready to notify your guests? This will simulate sending beautifully crafted email invitations to all {guests.filter(g => g.rsvpStatus === 'Pending').length} pending guests.
-          </p>
-          
-          {inviteStatus === 'sending' ? (
-             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', color: 'var(--accent)' }}>
-               <span style={{ display: 'inline-block', animation: 'spin 1s linear infinite' }}>
-                 <Clock size={20} />
-               </span> Sending Invites...
-               <style>{`@keyframes spin { 100% { transform: rotate(360deg); } }`}</style>
-             </div>
-          ) : inviteStatus === 'sent' ? (
-             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', color: 'var(--success)' }}>
-               <Check size={20} /> Invitations Sent Successfully!
-             </div>
-          ) : (
-             <button 
-                className="btn btn-primary" 
-                onClick={handleSimulateInvites}
-                disabled={guests.filter(g => g.rsvpStatus === 'Pending').length === 0}
-                style={{ opacity: guests.filter(g => g.rsvpStatus === 'Pending').length === 0 ? 0.5 : 1 }}
-             >
-                Simulate Sending
-             </button>
-          )}
-          
-          {guests.filter(g => g.rsvpStatus === 'Pending').length === 0 && inviteStatus === '' && (
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '1rem' }}>No pending guests to invite.</p>
-          )}
-        </div>
-      )}
+
 
       {activeTab === 'messages' && (
         <div className="animate-fade-in glass-panel" style={{ padding: '3rem 2rem', textAlign: 'center', maxWidth: '600px', margin: '0 auto' }}>

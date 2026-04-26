@@ -4,12 +4,40 @@ import Task from '../models/Task.js';
 import Event from '../models/Event.js';
 
 export const getNotifications = asyncHandler(async (req, res) => {
-    // 1. Auto-generate overdue task notifications for owned events
+    // 1. Fetch all events for user
     const events = await Event.find({ createdBy: req.user.id });
-    const eventIds = events.map(e => e._id);
     
+    // Separate upcoming vs completed events
+    const upcomingEvents = events.filter(e => {
+        if (!e.date || !e.time) return false;
+        const dateStr = new Date(e.date).toISOString().split('T')[0];
+        return new Date(`${dateStr}T${e.time}`) > new Date();
+    });
+    const upcomingEventIds = upcomingEvents.map(e => e._id);
+
+    const completedEvents = events.filter(e => {
+        if (!e.date || !e.time) return true;
+        const dateStr = new Date(e.date).toISOString().split('T')[0];
+        return new Date(`${dateStr}T${e.time}`) <= new Date();
+    });
+    const completedEventIds = completedEvents.map(e => e._id);
+
+    // 2. Clean up old TaskAlerts for completed events
+    if (completedEventIds.length > 0) {
+        const tasksInCompletedEvents = await Task.find({ eventId: { $in: completedEventIds } });
+        const taskIdsToClear = tasksInCompletedEvents.map(t => t._id);
+        if (taskIdsToClear.length > 0) {
+            await Notification.deleteMany({
+                userId: req.user.id,
+                type: 'TaskAlert',
+                referenceId: { $in: taskIdsToClear }
+            });
+        }
+    }
+
+    // 3. Auto-generate overdue task notifications for upcoming events only
     const overdueTasks = await Task.find({
-        eventId: { $in: eventIds },
+        eventId: { $in: upcomingEventIds },
         status: { $ne: 'Completed' },
         deadline: { $lt: new Date() }
     });
@@ -34,7 +62,7 @@ export const getNotifications = asyncHandler(async (req, res) => {
         }
     }
 
-    // 2. Return all valid notifications
+    // 4. Return all valid notifications
     const notifications = await Notification.find({ userId: req.user.id }).sort({ createdAt: -1 });
     res.status(200).json(notifications);
 });

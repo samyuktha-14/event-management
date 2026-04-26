@@ -4,6 +4,7 @@ import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Events from './pages/Events';
 import EventDetails from './pages/EventDetails';
+import InvitePage from './pages/InvitePage';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import './index.css';
@@ -32,6 +33,7 @@ function App() {
           <Route path="/dashboard" element={<AppLayout><Dashboard /></AppLayout>} />
           <Route path="/events" element={<AppLayout><Events /></AppLayout>} />
           <Route path="/events/:id" element={<AppLayout><EventDetails /></AppLayout>} />
+          <Route path="/invite/:token" element={<InvitePage />} />
         </Routes>
       </Router>
     </AppProvider>

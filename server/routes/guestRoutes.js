@@ -6,8 +6,14 @@ import {
     addGuestsBulk,
     updateGuest,
     deleteGuest,
+    getGuestByToken,
+    rsvpGuest,
 } from '../controllers/guestController.js';
 import { protect, authorize } from '../middleware/auth.js';
+
+// Public routes for RSVP
+router.get('/invite/:token', getGuestByToken);
+router.put('/rsvp/:token', rsvpGuest);
 
 router.route('/')
     .get(protect, getGuests)

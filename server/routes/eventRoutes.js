@@ -6,7 +6,8 @@ import {
     createEvent,
     updateEvent,
     deleteEvent,
-    getStats
+    getStats,
+    broadcastMessage
 } from '../controllers/eventController.js';
 import { protect, authorize } from '../middleware/auth.js';
 
@@ -20,5 +21,7 @@ router.route('/:id')
     .get(protect, getEvent)
     .put(protect, authorize('Admin', 'Organizer'), updateEvent)
     .delete(protect, authorize('Admin', 'Organizer'), deleteEvent);
+
+router.route('/:id/messages').post(protect, authorize('Admin', 'Organizer'), broadcastMessage);
 
 export default router;

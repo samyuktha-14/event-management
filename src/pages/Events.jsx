@@ -71,7 +71,11 @@ export default function Events() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '1rem', borderTop: '1px solid var(--border-light)' }}>
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
                   <button className="btn btn-ghost" style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem', color: 'var(--danger)' }} onClick={() => deleteEvent(event._id)}>Delete</button>
-                  <Link to={`/events/${event._id}`} className="btn btn-primary" style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem' }}>Manage</Link>
+                  {new Date(event.date.split('T')[0] + 'T' + event.time) < new Date() ? (
+                    <Link to={`/events/${event._id}`} className="btn btn-ghost" style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem', color: 'var(--success)', border: '1px solid var(--success)' }}>View Completed</Link>
+                  ) : (
+                    <Link to={`/events/${event._id}`} className="btn btn-primary" style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem' }}>Manage</Link>
+                  )}
                 </div>
               </div>
             </div>

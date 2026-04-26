@@ -25,6 +25,10 @@ const guestSchema = mongoose.Schema(
             enum: ['Regular', 'VIP', 'Speaker', 'Organizer'],
             default: 'Regular',
         },
+        invitationToken: {
+            type: String,
+            unique: true,
+        },
     },
     {
         timestamps: true,

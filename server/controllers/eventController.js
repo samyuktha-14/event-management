@@ -2,6 +2,7 @@ import asyncHandler from 'express-async-handler';
 import Event from '../models/Event.js';
 import Guest from '../models/Guest.js';
 import Task from '../models/Task.js';
+import sendEmail from '../utils/sendEmail.js';
 
 // @desc    Get dashboard stats
 // @route   GET /api/events/stats
@@ -15,11 +16,25 @@ export const getStats = asyncHandler(async (req, res) => {
     const guestsCount = await Guest.countDocuments({ eventId: { $in: eventIds } });
     const pendingTasksCount = await Task.countDocuments({ eventId: { $in: eventIds }, status: 'Pending' });
 
+    // Filter to only true "upcoming" events
+    const upcoming = events.filter(e => {
+        if (!e.date || !e.time) return false;
+        const dateStr = new Date(e.date).toISOString().split('T')[0];
+        return new Date(`${dateStr}T${e.time}`) > new Date();
+    });
+
+    // Sort by soonest first
+    upcoming.sort((a, b) => {
+        const dateA = new Date(`${new Date(a.date).toISOString().split('T')[0]}T${a.time}`);
+        const dateB = new Date(`${new Date(b.date).toISOString().split('T')[0]}T${b.time}`);
+        return dateA - dateB;
+    });
+
     res.status(200).json({
         totalEvents: events.length,
         totalGuests: guestsCount,
         pendingTasks: pendingTasksCount,
-        upcomingEvents: events.slice(0, 3) 
+        upcomingEvents: upcoming.slice(0, 3) 
     });
 });
 
@@ -27,8 +42,14 @@ export const getStats = asyncHandler(async (req, res) => {
 // @route   GET /api/events
 // @access  Private
 export const getEvents = asyncHandler(async (req, res) => {
-    // Pagination & Filtering can be added here
-    const events = await Event.find().populate('createdBy', 'name email');
+    let query = {};
+    
+    // Regular users only see their own events. Admins see all.
+    if (req.user.role !== 'Admin') {
+        query.createdBy = req.user.id;
+    }
+
+    const events = await Event.find(query).populate('createdBy', 'name email');
     res.status(200).json(events);
 });
 
@@ -130,4 +151,55 @@ export const deleteEvent = asyncHandler(async (req, res) => {
     await event.deleteOne();
 
     res.status(200).json({ id: req.params.id });
+});
+
+// @desc    Broadcast message to all guests
+// @route   POST /api/events/:id/messages
+// @access  Private
+export const broadcastMessage = asyncHandler(async (req, res) => {
+    const { message } = req.body;
+    
+    if (!message) {
+        res.status(400);
+        throw new Error('Please provide a message');
+    }
+
+    const event = await Event.findById(req.params.id);
+    if (!event) {
+        res.status(404);
+        throw new Error('Event not found');
+    }
+
+    const guests = await Guest.find({ eventId: req.params.id });
+    
+    if (guests.length === 0) {
+        res.status(400);
+        throw new Error('No guests found for this event');
+    }
+
+    // Send email to all guests concurrently
+    const emailPromises = guests.map(guest => {
+        const htmlMessage = `
+            <h2>Important Update for: ${event.title}</h2>
+            <p>Hello ${guest.name},</p>
+            <p>The event organizer has sent the following message:</p>
+            <div style="padding: 15px; background: #f4f4f4; border-left: 4px solid #8a2be2; margin: 20px 0; color: #333;">
+                <p style="margin: 0; white-space: pre-wrap;">${message}</p>
+            </div>
+            <p>Thank you,</p>
+            <p>Event Management Team</p>
+        `;
+        
+        return sendEmail({
+            email: guest.email,
+            subject: `Update: ${event.title}`,
+            html: htmlMessage
+        }).catch(err => {
+            console.error(`Failed to send message to ${guest.email}:`, err.message);
+        });
+    });
+
+    await Promise.all(emailPromises);
+
+    res.status(200).json({ message: 'Broadcast message sent successfully' });
 });

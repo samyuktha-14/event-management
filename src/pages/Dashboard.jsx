@@ -68,7 +68,11 @@ export default function Dashboard() {
                 <h3 style={{ fontSize: '1.2rem', marginBottom: '0.2rem' }}>{ev.title}</h3>
                 <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>{new Date(ev.date).toLocaleDateString()} • {ev.venue}</p>
               </div>
-              <Link to={`/events/${ev._id}`} className="btn btn-ghost">Manage</Link>
+              {new Date(ev.date.split('T')[0] + 'T' + ev.time) < new Date() ? (
+                <Link to={`/events/${ev._id}`} className="btn btn-ghost" style={{ color: 'var(--success)' }}>View</Link>
+              ) : (
+                <Link to={`/events/${ev._id}`} className="btn btn-ghost">Manage</Link>
+              )}
             </div>
           ))}
         </div>
