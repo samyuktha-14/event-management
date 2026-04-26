@@ -6,19 +6,19 @@ export default function Landing() {
   const { user } = useAppContext();
 
   return (
-    <div style={{ 
-      minHeight: '100vh', 
-      display: 'flex', 
-      flexDirection: 'column', 
+    <div style={{
+      minHeight: '100vh',
+      display: 'flex',
+      flexDirection: 'column',
       background: 'var(--bg-base)',
       color: 'var(--text-main)',
       fontFamily: 'Inter, sans-serif'
     }}>
       {/* Minimal Navigation */}
-      <nav style={{ 
-        padding: '2rem 3rem', 
-        display: 'flex', 
-        justifyContent: 'space-between', 
+      <nav style={{
+        padding: '2rem 3rem',
+        display: 'flex',
+        justifyContent: 'space-between',
         alignItems: 'center',
         borderBottom: '1px solid rgba(255,255,255,0.05)'
       }}>
@@ -49,31 +49,31 @@ export default function Landing() {
       </nav>
 
       {/* Clean Hero Section */}
-      <main style={{ 
-        flex: 1, 
-        display: 'flex', 
-        flexDirection: 'column', 
-        alignItems: 'center', 
-        justifyContent: 'center', 
-        padding: '0 2rem', 
-        textAlign: 'center' 
+      <main style={{
+        flex: 1,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '0 2rem',
+        textAlign: 'center'
       }}>
         <div className="animate-fade-in" style={{ maxWidth: '640px', width: '100%' }}>
-          
-          <h1 style={{ 
-            fontSize: 'clamp(2.5rem, 5vw, 4rem)', 
-            fontWeight: 500, 
-            lineHeight: 1.1, 
+
+          <h1 style={{
+            fontSize: 'clamp(2.5rem, 5vw, 4rem)',
+            fontWeight: 500,
+            lineHeight: 1.1,
             marginBottom: '1.5rem',
             letterSpacing: '-1px'
           }}>
-            Event management, simplified.
+            Event management.
           </h1>
-          
-          <p style={{ 
-            fontSize: '1.1rem', 
-            color: 'var(--text-muted)', 
-            marginBottom: '3rem', 
+
+          <p style={{
+            fontSize: '1.1rem',
+            color: 'var(--text-muted)',
+            marginBottom: '3rem',
             lineHeight: 1.6
           }}>
             A straightforward platform to create events, manage your guest lists, and track RSVPs in real time.
@@ -81,10 +81,10 @@ export default function Landing() {
 
           <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
             {user ? (
-              <Link to="/dashboard" style={{ 
+              <Link to="/dashboard" style={{
                 background: '#fff',
                 color: '#000',
-                padding: '0.875rem 1.75rem', 
+                padding: '0.875rem 1.75rem',
                 borderRadius: '8px',
                 fontSize: '1rem',
                 fontWeight: 500,
@@ -94,16 +94,16 @@ export default function Landing() {
                 gap: '0.5rem',
                 transition: 'opacity 0.2s'
               }}
-              onMouseEnter={(e) => e.currentTarget.style.opacity = '0.9'}
-              onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
+                onMouseEnter={(e) => e.currentTarget.style.opacity = '0.9'}
+                onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
               >
                 Go to Dashboard <ArrowRight size={18} />
               </Link>
             ) : (
-              <Link to="/login" style={{ 
+              <Link to="/login" style={{
                 background: '#fff',
                 color: '#000',
-                padding: '0.875rem 1.75rem', 
+                padding: '0.875rem 1.75rem',
                 borderRadius: '8px',
                 fontSize: '1rem',
                 fontWeight: 500,
@@ -113,8 +113,8 @@ export default function Landing() {
                 gap: '0.5rem',
                 transition: 'opacity 0.2s'
               }}
-              onMouseEnter={(e) => e.currentTarget.style.opacity = '0.9'}
-              onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
+                onMouseEnter={(e) => e.currentTarget.style.opacity = '0.9'}
+                onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
               >
                 Get Started
               </Link>
@@ -122,11 +122,11 @@ export default function Landing() {
           </div>
         </div>
       </main>
-      
+
       {/* Simple Footer */}
-      <footer style={{ 
-        padding: '2rem', 
-        textAlign: 'center', 
+      <footer style={{
+        padding: '2rem',
+        textAlign: 'center',
         color: 'var(--text-muted)',
         fontSize: '0.85rem'
       }}>

@@ -8,13 +8,10 @@ import sendEmail from '../utils/sendEmail.js';
 // @route   GET /api/events/stats
 // @access  Private
 export const getStats = asyncHandler(async (req, res) => {
-    // Only fetch for user's events or all if Admin/Organizer depending on rules
-    // By default, assuming we fetch stats for events created by this user
     const events = await Event.find({ createdBy: req.user.id });
     const eventIds = events.map(e => e._id);
-    
+
     const guestsCount = await Guest.countDocuments({ eventId: { $in: eventIds } });
-    const pendingTasksCount = await Task.countDocuments({ eventId: { $in: eventIds }, status: 'Pending' });
 
     // Filter to only true "upcoming" events
     const upcoming = events.filter(e => {
@@ -30,13 +27,21 @@ export const getStats = asyncHandler(async (req, res) => {
         return dateA - dateB;
     });
 
+    // Only count pending tasks for upcoming events
+    const upcomingEventIds = upcoming.map(e => e._id);
+    const pendingTasksCount = await Task.countDocuments({
+        eventId: { $in: upcomingEventIds },
+        status: 'Pending'
+    });
+
     res.status(200).json({
         totalEvents: events.length,
         totalGuests: guestsCount,
         pendingTasks: pendingTasksCount,
-        upcomingEvents: upcoming.slice(0, 3) 
+        upcomingEvents: upcoming.slice(0, 3)
     });
 });
+
 
 // @desc    Get all events
 // @route   GET /api/events
