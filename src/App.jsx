@@ -1,5 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { AppProvider } from './context/AppContext';
+import { AppProvider, useAppContext } from './context/AppContext';
+import Landing from './pages/Landing';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Events from './pages/Events';
@@ -9,13 +10,21 @@ import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import './index.css';
 
+function ProtectedRoute({ children }) {
+  const { user } = useAppContext();
+  if (!user) {
+    return <Navigate to="/" replace />;
+  }
+  return children;
+}
+
 function AppLayout({ children }) {
   return (
-    <div className="app-container glass-panel" style={{ margin: '1rem', minHeight: 'calc(100vh - 2rem)', borderRadius: 'var(--radius-xl)' }}>
+    <div className="app-container" style={{ minHeight: '100vh' }}>
       <Sidebar />
       <div className="main-content">
         <Header />
-        <main className="animate-fade-in" style={{ flex: 1, marginTop: '2rem' }}>
+        <main className="animate-fade-in" style={{ flex: 1 }}>
           {children}
         </main>
       </div>
@@ -23,18 +32,25 @@ function AppLayout({ children }) {
   );
 }
 
+function AppRoutes() {
+  const { user } = useAppContext();
+  return (
+    <Routes>
+      <Route path="/" element={<Landing />} />
+      <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <Login />} />
+      <Route path="/dashboard" element={<ProtectedRoute><AppLayout><Dashboard /></AppLayout></ProtectedRoute>} />
+      <Route path="/events" element={<ProtectedRoute><AppLayout><Events /></AppLayout></ProtectedRoute>} />
+      <Route path="/events/:id" element={<ProtectedRoute><AppLayout><EventDetails /></AppLayout></ProtectedRoute>} />
+      <Route path="/invite/:token" element={<InvitePage />} />
+    </Routes>
+  );
+}
+
 function App() {
   return (
     <AppProvider>
       <Router>
-        <Routes>
-          <Route path="/" element={<Navigate to="/login" replace />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/dashboard" element={<AppLayout><Dashboard /></AppLayout>} />
-          <Route path="/events" element={<AppLayout><Events /></AppLayout>} />
-          <Route path="/events/:id" element={<AppLayout><EventDetails /></AppLayout>} />
-          <Route path="/invite/:token" element={<InvitePage />} />
-        </Routes>
+        <AppRoutes />
       </Router>
     </AppProvider>
   );

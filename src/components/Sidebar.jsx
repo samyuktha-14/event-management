@@ -1,10 +1,10 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Home, Calendar, Users, Settings, LogOut } from 'lucide-react';
+import { Home, Calendar, LogOut } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 
 export default function Sidebar() {
   const location = useLocation();
-  const { logout } = useAppContext();
+  const { logout, user } = useAppContext();
 
   const navItems = [
     { name: 'Dashboard', path: '/dashboard', icon: Home },
@@ -12,44 +12,76 @@ export default function Sidebar() {
   ];
 
   return (
-    <aside style={{ width: '260px', padding: '2rem 1.5rem', display: 'flex', flexDirection: 'column', borderRight: '1px solid var(--border-light)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '3rem' }}>
-        <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'linear-gradient(135deg, var(--primary), var(--secondary))', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <span style={{ color: '#fff', fontWeight: 'bold', fontSize: '1.2rem' }}>L</span>
-        </div>
-        <h2 style={{ fontSize: '1.4rem', margin: 0, letterSpacing: '-0.5px' }}>Luxar</h2>
+    <aside style={{
+      width: '220px',
+      padding: '2rem 1.25rem',
+      display: 'flex',
+      flexDirection: 'column',
+      borderRight: '1px solid var(--border-light)',
+      flexShrink: 0
+    }}>
+      {/* Logo */}
+      <div style={{ marginBottom: '2.5rem', paddingLeft: '0.5rem' }}>
+        <span style={{ fontSize: '1.1rem', fontWeight: 600, letterSpacing: '-0.5px' }}>Luxar Events</span>
       </div>
 
-      <nav style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+      {/* Nav */}
+      <nav style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
         {navItems.map(item => {
           const isActive = location.pathname.startsWith(item.path);
           return (
-            <Link 
-              key={item.name} 
+            <Link
+              key={item.name}
               to={item.path}
               style={{
-                display: 'flex', alignItems: 'center', gap: '1rem', padding: '0.875rem 1rem',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.75rem',
+                padding: '0.6rem 0.75rem',
                 borderRadius: 'var(--radius-md)',
-                color: isActive ? '#fff' : 'var(--text-muted)',
-                background: isActive ? 'rgba(255, 255, 255, 0.05)' : 'transparent',
-                fontWeight: isActive ? 600 : 500,
-                transition: 'all var(--transition-fast)'
+                color: isActive ? 'var(--text-main)' : 'var(--text-muted)',
+                background: isActive ? 'var(--bg-surface-hover)' : 'transparent',
+                fontSize: '0.9rem',
+                fontWeight: isActive ? 500 : 400,
+                transition: 'all var(--transition-fast)',
+                textDecoration: 'none'
               }}
             >
-              <item.icon size={20} color={isActive ? 'var(--primary)' : 'currentColor'} />
+              <item.icon size={16} />
               {item.name}
             </Link>
           );
         })}
       </nav>
 
-      <div style={{ marginTop: 'auto' }}>
-        <button 
+      {/* User + Logout */}
+      <div style={{ borderTop: '1px solid var(--border-light)', paddingTop: '1.25rem' }}>
+        {user && (
+          <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '0.75rem', paddingLeft: '0.5rem' }}>
+            {user.name}
+          </div>
+        )}
+        <button
           onClick={logout}
-          className="btn btn-ghost" 
-          style={{ width: '100%', justifyContent: 'flex-start', color: 'var(--text-muted)' }}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.75rem',
+            width: '100%',
+            padding: '0.6rem 0.75rem',
+            borderRadius: 'var(--radius-md)',
+            background: 'transparent',
+            border: 'none',
+            color: 'var(--text-muted)',
+            fontSize: '0.9rem',
+            cursor: 'pointer',
+            transition: 'all var(--transition-fast)',
+            fontFamily: 'inherit'
+          }}
+          onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-surface-hover)'; e.currentTarget.style.color = 'var(--text-main)'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--text-muted)'; }}
         >
-          <LogOut size={20} style={{ marginRight: '0.5rem' }} />
+          <LogOut size={16} />
           Sign Out
         </button>
       </div>

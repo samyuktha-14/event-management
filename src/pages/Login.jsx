@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAppContext } from '../context/AppContext';
 
 export default function Login() {
@@ -8,6 +8,7 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const { login, register } = useAppContext();
   const navigate = useNavigate();
 
@@ -15,19 +16,11 @@ export default function Login() {
     e.preventDefault();
     setError('');
 
-    if (isRegistering && !name) {
-      setError('Please enter your name.');
-      return;
-    }
-    if (!email || !email.includes('@')) {
-      setError('Please enter a valid email address.');
-      return;
-    }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
-      return;
-    }
+    if (isRegistering && !name) { setError('Please enter your name.'); return; }
+    if (!email || !email.includes('@')) { setError('Please enter a valid email.'); return; }
+    if (password.length < 6) { setError('Password must be at least 6 characters.'); return; }
 
+    setLoading(true);
     try {
       if (isRegistering) {
         await register(name, email, password);
@@ -36,68 +29,111 @@ export default function Login() {
       }
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.message || (isRegistering ? 'Registration failed' : 'Invalid credentials'));
+      setError(err.response?.data?.message || (isRegistering ? 'Registration failed.' : 'Invalid credentials.'));
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-      <div className="glass-panel animate-fade-in" style={{ width: '100%', maxWidth: '400px', padding: '2.5rem', textAlign: 'center' }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '60px', height: '60px', borderRadius: '50%', background: 'rgba(138, 43, 226, 0.2)', marginBottom: '1.5rem', border: '1px solid rgba(138, 43, 226, 0.3)' }}>
-             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l3 6 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z"/></svg>
-        </div>
-        <h2 style={{ marginBottom: '0.5rem', color: '#fff' }}>Luxar Events</h2>
-        <p style={{ color: 'var(--text-muted)', marginBottom: '2rem' }}>
-          {isRegistering ? 'Create a new account.' : 'Sign in to manage your luxury events.'}
-        </p>
-        
-        {error && <div style={{ background: 'rgba(239, 68, 68, 0.1)', color: 'var(--danger)', padding: '0.75rem', borderRadius: 'var(--radius-sm)', marginBottom: '1.5rem', fontSize: '0.9rem', textAlign: 'left', borderLeft: '3px solid var(--danger)' }}>{error}</div>}
+    <div style={{
+      minHeight: '100vh',
+      display: 'flex',
+      flexDirection: 'column',
+      background: 'var(--bg-base)'
+    }}>
+      {/* Top nav */}
+      <nav style={{ padding: '1.75rem 2.5rem' }}>
+        <Link to="/" style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-main)', letterSpacing: '-0.3px' }}>
+          Luxar Events
+        </Link>
+      </nav>
 
-        <form onSubmit={handleAuth} style={{ textAlign: 'left' }}>
-          {isRegistering && (
-            <div style={{ marginBottom: '1.5rem' }}>
-              <label className="label">Full Name</label>
-              <input 
-                type="text" 
-                className="input-field" 
-                placeholder="Jane Doe" 
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
+      {/* Form */}
+      <div style={{
+        flex: 1,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '2rem'
+      }}>
+        <div className="animate-fade-in" style={{ width: '100%', maxWidth: '360px' }}>
+          <h1 style={{ fontSize: '1.75rem', fontWeight: 500, marginBottom: '0.5rem' }}>
+            {isRegistering ? 'Create account' : 'Welcome back'}
+          </h1>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', marginBottom: '2rem' }}>
+            {isRegistering ? 'Start managing your events.' : 'Sign in to your account.'}
+          </p>
+
+          {error && (
+            <div style={{
+              background: 'rgba(239,68,68,0.08)',
+              color: 'var(--danger)',
+              padding: '0.7rem 0.9rem',
+              borderRadius: 'var(--radius-md)',
+              marginBottom: '1.25rem',
+              fontSize: '0.875rem',
+              border: '1px solid rgba(239,68,68,0.15)'
+            }}>
+              {error}
             </div>
           )}
-          <div style={{ marginBottom: '1.5rem' }}>
-            <label className="label">Email Address</label>
-            <input 
-              type="text" 
-              className="input-field" 
-              placeholder="you@example.com" 
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-          <div style={{ marginBottom: '2rem' }}>
-            <label className="label">Password</label>
-            <input 
-              type="password" 
-              className="input-field" 
-              placeholder="••••••••" 
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-          
-          <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
-            {isRegistering ? 'Create Account' : 'Sign In'}
-          </button>
-        </form>
-        
-        <p style={{ marginTop: '2rem', fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-          {isRegistering ? "Already have an account?" : "Don't have an account?"}{' '}
-          <a href="#" onClick={(e) => { e.preventDefault(); setIsRegistering(!isRegistering); setError(''); }}>
-            {isRegistering ? 'Sign In instead' : 'Register here'}
-          </a>
-        </p>
+
+          <form onSubmit={handleAuth} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            {isRegistering && (
+              <div>
+                <label className="label">Full Name</label>
+                <input
+                  type="text"
+                  className="input-field"
+                  placeholder="Jane Doe"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </div>
+            )}
+            <div>
+              <label className="label">Email</label>
+              <input
+                type="text"
+                className="input-field"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="label">Password</label>
+              <input
+                type="password"
+                className="input-field"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="btn btn-primary"
+              style={{ width: '100%', marginTop: '0.5rem', padding: '0.75rem' }}
+              disabled={loading}
+            >
+              {loading ? 'Please wait...' : (isRegistering ? 'Create Account' : 'Sign In')}
+            </button>
+          </form>
+
+          <p style={{ marginTop: '1.5rem', fontSize: '0.875rem', color: 'var(--text-muted)', textAlign: 'center' }}>
+            {isRegistering ? 'Already have an account? ' : "Don't have an account? "}
+            <a
+              href="#"
+              onClick={(e) => { e.preventDefault(); setIsRegistering(!isRegistering); setError(''); }}
+              style={{ color: 'var(--text-main)', fontWeight: 500 }}
+            >
+              {isRegistering ? 'Sign in' : 'Register'}
+            </a>
+          </p>
+        </div>
       </div>
     </div>
   );
